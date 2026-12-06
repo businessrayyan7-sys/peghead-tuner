@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Peghead Tuner</title>
+<meta name="description" content="Tuner for guitar, bass, ukulele and banjo with a needle meter, headstock view and saved guitars.">
+<meta name="theme-color" content="#4d0b14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Peghead">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <select id="profile" aria-label="My guitars"></select>
+    <button class="icon" id="openSettings" aria-label="Settings and my guitars">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </button>
+  </header>
+  <select id="tuning" class="tuning" aria-label="Tuning"></select>
+
+  <section class="top">
+    <div class="meter">
+      <div class="lamp" id="lamp"><i></i>In tune</div>
+      <svg id="dial" viewBox="0 0 600 300" role="img" aria-label="Needle meter from 50 cents flat to 50 cents sharp"></svg>
+    </div>
+    <div class="read">
+      <div class="note" id="note" aria-live="polite">E<sub>2</sub></div>
+      <div class="stats">
+        <div class="stat" id="cents">0 ¢</div>
+        <div class="stat small" id="hz">– Hz heard · <span id="tgt">82.41 Hz</span> target</div>
+        <div class="verdict" id="verdict">Tap Start, then pluck a string</div>
+      </div>
+    </div>
+    <div class="msg" id="msg" role="alert"></div>
+  </section>
+
+  <section class="head" id="head" aria-label="Strings on the headstock">
+    <div class="pegs left" id="pegsL"></div>
+    <div class="stock"><svg id="stock" aria-hidden="true"></svg></div>
+    <div class="pegs right" id="pegsR"></div>
+  </section>
+
+  <footer class="dock">
+    <button class="mode" id="modeBtn">Auto</button>
+    <button class="go" id="go">Start</button>
+    <button class="mode" id="toneBtn" aria-pressed="false">Tones off</button>
+  </footer>
+</div>
+
+<dialog id="settings" aria-labelledby="setTitle">
+  <form method="dialog" class="sheet">
+    <h2 id="setTitle">My guitars</h2>
+    <div id="guitars" class="guitars"></div>
+    <button type="button" class="btn ghost" id="addGuitar">Add a guitar</button>
+
+    <h2>Settings</h2>
+    <label class="field">A4 reference
+      <span><input type="number" id="a4" min="415" max="466" step="1" value="440" inputmode="numeric"> Hz</span>
+    </label>
+    <label class="check"><input type="checkbox" id="awake" checked> Keep screen on while tuning</label>
+    <label class="check"><input type="checkbox" id="buzz" checked> Vibrate when in tune (Android)</label>
+    <div class="field">Tune from a recording
+      <label class="btn file">Load audio clip<input type="file" id="clip" accept="audio/*"></label>
+    </div>
+    <p class="install" id="installRow" hidden><button type="button" class="btn" id="install">Install app</button></p>
+    <p class="hint" id="iosHint" hidden>To install on iPhone: tap Share, then Add to Home Screen.</p>
+    <button class="btn done" value="close">Done</button>
+  </form>
+</dialog>
+
+<script src="js/pitch.js"></script>
+<script src="js/instruments.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
