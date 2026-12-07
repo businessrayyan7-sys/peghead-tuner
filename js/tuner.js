@@ -333,7 +333,8 @@
 
   /* ---------- microphone ---------- */
   let stream, an, raw, small, timer, hist = [], quiet = 0, dec = 2;
-  const note = html => { const m = $("msg"); m.innerHTML = html; m.classList.toggle("show", !!html); };
+  const note = html => { const m = $("msg"); m.innerHTML = html ? '<span class="x" aria-hidden="true">✕</span>' + html : ""; m.classList.toggle("show", !!html); };
+  $("msg").onclick = e => { if (!e.target.closest("a")) note(""); };   // tap the message to dismiss it
   function limits() {
     const ss = strings(), lo = Math.min(...ss.map(s => hz(s.m))), hi = Math.max(...ss.map(s => hz(s.m)));
     return state.mode === "chromatic" ? { minHz: 28, maxHz: 1400 } : { minHz: Math.max(25, lo * 0.7), maxHz: Math.min(1500, hi * 1.6) };

@@ -35,7 +35,7 @@ body {
   padding: max(10px, env(safe-area-inset-top)) var(--pad-r) 10px var(--pad-l);
 }
 .view[hidden] { display: none; }
-.view.tuner { grid-template-rows: auto auto auto minmax(0, 1fr) auto; align-content: stretch; overflow: hidden; }
+.view.tuner { grid-template-rows: auto auto auto minmax(150px, 1fr) auto; align-content: stretch; }
 h1 { font: 700 30px/1.05 "Barlow Condensed", sans-serif; margin: 0; }
 h2 { font: 600 20px "Barlow Condensed"; margin: 0 0 8px; }
 h3 { font: 600 19px "Barlow Condensed"; margin: 8px 0 0; display: flex; align-items: center; gap: 8px; }
@@ -87,11 +87,12 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .verdict.ok { background: var(--ok); color: var(--okInk); }
 .verdict.flat, .verdict.sharp { color: var(--warn); }
 .msg { display: none; padding: 12px 14px; border-radius: 12px; background: #000b; color: #fff; font-size: 15px; }
-.msg.show { display: block; }
+.msg.show { display: block; cursor: pointer; }
+.msg .x { float: right; margin-left: 8px; opacity: .7; }
 .msg b { color: #ffb340; }
 .msg a { color: #fff; font-weight: 600; }
 
-.head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(90px, 1.1fr) minmax(0, 1fr); gap: 6px; min-height: 160px; }
+.head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(90px, 1.1fr) minmax(0, 1fr); gap: 6px; min-height: 150px; }
 .stock { position: relative; }
 .stock svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .stock .w1 { stop-color: var(--w1); }
@@ -234,11 +235,16 @@ dialog::backdrop { background: #000a; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 @media (max-height: 700px) {
-  .note { font-size: 56px; }
-  .meter svg { max-height: 19vh; }
-  .str { min-height: 38px; }
-  .go, .mode { min-height: 48px; }
-  .head { min-height: 140px; }
+  .note { font-size: 52px; }
+  .meter svg { max-height: 17vh; }
+  .meter canvas { height: 17vh; }
+  .str { min-height: 32px; font-size: 19px; }
+  .go, .mode { min-height: 46px; }
+  .view { gap: 8px; }
+}
+@media (max-height: 560px) {
+  .verdict { padding: 4px 10px; font-size: 17px; }
+  .str span { display: none; }
 }
 @media (min-width: 700px) and (min-height: 760px) { .view { padding-top: 24px; } }
 @media (prefers-reduced-motion: reduce) { .verdict, .toast, .beats i { transition: none; } }
