@@ -48,3 +48,6 @@ The microphone needs https or localhost: `npx serve .` then open http://localhos
 The folder is a plain static web app, so it can be wrapped without changes:
 - Android and iOS with Capacitor: `npm i @capacitor/core @capacitor/cli`, `npx cap init "Peghead Tuner" com.example.peghead --web-dir .`, then `npx cap add android` / `npx cap add ios`. Add the microphone permission (`RECORD_AUDIO` on Android, `NSMicrophoneUsageDescription` on iOS).
 - Android only: Trusted Web Activity via Bubblewrap, pointing at the hosted URL.
+
+## Releasing an update
+Bump `VERSION` in `sw.js` and the `?v=` number on the CSS and JS links in `index.html` (and in `sw.js`), so phones pick up the new files.

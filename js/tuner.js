@@ -77,7 +77,7 @@
 
   function applyDisplay() {
     const strobe = state.display === "strobe" && pro.is();
-    $("dial").hidden = strobe; cv.hidden = !strobe;
+    $("dial").toggleAttribute("hidden", strobe); cv.hidden = !strobe;   // SVG has no .hidden property
     $("meter").classList.toggle("is-strobe", strobe);
     if (strobe) { sizeStrobe(); strobeDirty = true; }
     document.querySelectorAll("#displaySeg button").forEach(b => b.setAttribute("aria-selected", b.dataset.d === (strobe ? "strobe" : "needle")));
