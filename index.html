@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Peghead Tuner</title>
-<meta name="description" content="Tuner for guitar, bass, ukulele and banjo with a needle meter, headstock view and saved guitars.">
+<meta name="description" content="Tuner, metronome, chord library and ear training for guitar, bass, ukulele and banjo.">
 <meta name="theme-color" content="#4d0b14">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,50 +20,138 @@
 </head>
 <body>
 <div class="app">
-  <header class="bar">
-    <select id="profile" aria-label="My guitars"></select>
-    <button class="icon" id="openSettings" aria-label="Settings and my guitars">
-      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
-    </button>
-  </header>
-  <select id="tuning" class="tuning" aria-label="Tuning"></select>
 
-  <section class="top">
-    <div class="meter">
-      <div class="lamp" id="lamp"><i></i>In tune</div>
-      <svg id="dial" viewBox="0 0 600 300" role="img" aria-label="Needle meter from 50 cents flat to 50 cents sharp"></svg>
+  <!-- ================= TUNER ================= -->
+  <section class="view tuner" id="view-tuner" aria-label="Tuner">
+    <header class="bar">
+      <select id="profile" aria-label="My guitars"></select>
+      <button class="icon" id="openSettings" aria-label="Settings and my guitars">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+      </button>
+    </header>
+    <select id="tuning" aria-label="Tuning"></select>
+
+    <div class="top">
+      <div class="meter" id="meter">
+        <div class="lamp" id="lamp"><i></i>In tune</div>
+        <svg id="dial" viewBox="0 0 600 300" role="img" aria-label="Needle meter from 50 cents flat to 50 cents sharp"></svg>
+        <canvas id="strobe" hidden aria-label="Strobe display: bands drift left when flat, right when sharp, and stand still when in tune"></canvas>
+      </div>
+      <div class="read">
+        <div class="note" id="note" aria-live="polite">E<sub>2</sub></div>
+        <div class="stats">
+          <div class="stat" id="cents">0 ¢</div>
+          <div class="stat small" id="hz">– Hz heard · <span id="tgt">82.41 Hz</span> target</div>
+          <div class="verdict" id="verdict">Tap Start, then pluck a string</div>
+        </div>
+      </div>
+      <div class="msg" id="msg" role="alert"></div>
     </div>
-    <div class="read">
-      <div class="note" id="note" aria-live="polite">E<sub>2</sub></div>
-      <div class="stats">
-        <div class="stat" id="cents">0 ¢</div>
-        <div class="stat small" id="hz">– Hz heard · <span id="tgt">82.41 Hz</span> target</div>
-        <div class="verdict" id="verdict">Tap Start, then pluck a string</div>
+
+    <div class="head" id="head" aria-label="Strings on the headstock">
+      <div class="pegs left" id="pegsL"></div>
+      <div class="stock"><svg id="stock" aria-hidden="true"></svg></div>
+      <div class="pegs right" id="pegsR"></div>
+    </div>
+
+    <div class="dock">
+      <button class="mode" id="modeBtn">Auto</button>
+      <button class="go" id="go">Start</button>
+      <button class="mode" id="toneBtn" aria-pressed="false">Tones off</button>
+    </div>
+  </section>
+
+  <!-- ================= METRONOME ================= -->
+  <section class="view" id="view-metro" aria-label="Metronome" hidden>
+    <header class="bar"><h1>Metronome</h1><span class="tempo-name" id="tempoName">Andante</span></header>
+    <div class="beats" id="beatDots" aria-hidden="true"></div>
+    <div class="bpm">
+      <button class="round" id="bpmDown" aria-label="Slower">−</button>
+      <div><output id="bpmOut">90</output><small>BPM</small></div>
+      <button class="round" id="bpmUp" aria-label="Faster">+</button>
+    </div>
+    <input type="range" id="bpmRange" min="30" max="250" value="90" aria-label="Tempo">
+    <div class="row wrap">
+      <label class="field inline">Beats per bar <select id="beats"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>9</option><option>12</option></select></label>
+      <button class="btn ghost" id="tap">Tap tempo</button>
+    </div>
+    <div class="panel">
+      <h2>Pro controls <span class="lock-tag">Pro</span></h2>
+      <div class="row wrap">
+        <label class="field inline">Subdivision <select id="sub" data-pro="metroPro"><option value="1">Quarter notes</option><option value="2">Eighths</option><option value="3">Triplets</option><option value="4">Sixteenths</option></select></label>
+        <label class="field inline">Sound <select id="msound" data-pro="metroPro"><option value="click">Click</option><option value="wood">Woodblock</option><option value="beep">Beep</option></select></label>
+        <label class="check"><input type="checkbox" id="accent" data-pro="metroPro" checked> Accent beat one</label>
+      </div>
+      <div class="row wrap">
+        <label class="check"><input type="checkbox" id="trainer" data-pro="metroPro"> Speed trainer: add</label>
+        <input type="number" id="tStep" min="1" max="20" value="4" aria-label="BPM to add" data-pro="metroPro"> BPM every
+        <input type="number" id="tEvery" min="1" max="32" value="4" aria-label="Bars between steps" data-pro="metroPro"> bars, up to
+        <input type="number" id="tMax" min="40" max="250" value="160" aria-label="Top tempo" data-pro="metroPro">
       </div>
     </div>
-    <div class="msg" id="msg" role="alert"></div>
+    <div class="dock one"><button class="go" id="metroGo">Start</button></div>
   </section>
 
-  <section class="head" id="head" aria-label="Strings on the headstock">
-    <div class="pegs left" id="pegsL"></div>
-    <div class="stock"><svg id="stock" aria-hidden="true"></svg></div>
-    <div class="pegs right" id="pegsR"></div>
+  <!-- ================= CHORDS + SONGBOOK ================= -->
+  <section class="view" id="view-chords" aria-label="Chords" hidden>
+    <header class="bar"><h1>Chords</h1></header>
+    <div id="libPane" class="pane">
+      <div class="roots" id="roots" role="group" aria-label="Root note"></div>
+      <div class="quals" id="quals" role="group" aria-label="Chord type"></div>
+      <div class="chordgrid" id="chordGrid"></div>
+      <p class="hint">Tap a chord to hear it. Free includes the 12 most-used open chords; Pro unlocks every key and chord type.</p>
+    </div>
   </section>
 
-  <footer class="dock">
-    <button class="mode" id="modeBtn">Auto</button>
-    <button class="go" id="go">Start</button>
-    <button class="mode" id="toneBtn" aria-pressed="false">Tones off</button>
-  </footer>
+  <!-- ================= EAR TRAINING ================= -->
+  <section class="view" id="view-ear" aria-label="Ear training" hidden>
+    <header class="bar"><h1>Ear training</h1><span class="lock-tag">Pro</span></header>
+    <div class="seg" role="tablist" id="earModes">
+      <button role="tab" data-m="strings" aria-selected="true">Strings</button>
+      <button role="tab" data-m="notes" aria-selected="false">Notes</button>
+      <button role="tab" data-m="intervals" aria-selected="false">Intervals</button>
+    </div>
+    <p class="hint" id="earHint">Listen, then pick which string was played.</p>
+    <div class="earplay"><button class="go big" id="earPlay">Play</button><button class="btn ghost" id="earRepeat">Repeat</button></div>
+    <div class="answers" id="earAnswers"></div>
+    <div class="score"><div><b id="earScore">0/0</b><small>Correct</small></div><div><b id="earStreak">0</b><small>Streak</small></div><div><b id="earBest">0</b><small>Best streak</small></div></div>
+  </section>
+
+  <nav class="tabs" aria-label="Sections">
+    <button data-tab="tuner" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 16 15 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Tuner</button>
+    <button data-tab="metro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l4 18H5Z M12 15l5-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Metronome</button>
+    <button data-tab="chords"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18M10 3v18M14 3v18M18 3v18M4 8h16M4 13h16" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="10.5" r="2" fill="currentColor"/><circle cx="14" cy="15.5" r="2" fill="currentColor"/></svg>Chords</button>
+    <button data-tab="ear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9a5 5 0 0 1 10 0c0 3-3 4-3 7a3 3 0 0 1-6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Ear</button>
+  </nav>
 </div>
 
+<!-- ================= SETTINGS SHEET ================= -->
 <dialog id="settings" aria-labelledby="setTitle">
   <form method="dialog" class="sheet">
-    <h2 id="setTitle">My guitars</h2>
+    <div class="sheet-head"><h2 id="setTitle">Settings</h2><button type="button" class="btn small" data-close>Done</button></div>
+
+    <div class="pro-card" id="proCard"></div>
+
+    <h3>My guitars</h3>
     <div id="guitars" class="guitars"></div>
     <button type="button" class="btn ghost" id="addGuitar">Add a guitar</button>
 
-    <h2>Settings</h2>
+    <h3>Custom tunings <span class="lock-tag">Pro</span></h3>
+    <div id="customList" class="guitars"></div>
+    <button type="button" class="btn ghost" id="addTuning">Create a tuning for this instrument</button>
+
+    <h3>Display</h3>
+    <div class="seg" id="displaySeg">
+      <button type="button" data-d="needle" aria-selected="true">Needle</button>
+      <button type="button" data-d="strobe" aria-selected="false">Strobe <span class="lock-tag">Pro</span></button>
+    </div>
+    <h3>Theme <span class="lock-tag">Pro</span></h3>
+    <div class="themes" id="themes"></div>
+
+    <h3>Tuning history <span class="lock-tag">Pro</span></h3>
+    <div id="historyBox"></div>
+
+    <h3>Sound and screen</h3>
     <label class="field">A4 reference
       <span><input type="number" id="a4" min="415" max="466" step="1" value="440" inputmode="numeric"> Hz</span>
     </label>
@@ -74,12 +162,37 @@
     </div>
     <p class="install" id="installRow" hidden><button type="button" class="btn" id="install">Install app</button></p>
     <p class="hint" id="iosHint" hidden>To install on iPhone: tap Share, then Add to Home Screen.</p>
-    <button class="btn done" value="close">Done</button>
   </form>
 </dialog>
 
+<!-- ================= PRO SHEET ================= -->
+<dialog id="proSheet" aria-labelledby="proTitle">
+  <div class="sheet pro">
+    <div class="sheet-head"><h2 id="proTitle">Peghead Pro</h2><button type="button" class="btn small ghost" data-close>Not now</button></div>
+    <p class="why" id="proWhy">Unlock everything with Pro.</p>
+    <ul class="perks">
+      <li><b>Strobe display</b> for precise setups and intonation</li>
+      <li><b>Custom tunings</b> and unlimited saved guitars</li>
+      <li><b>Full chord library</b>: 12 keys, 8 chord types, with sound</li>
+      <li><b>Pro metronome</b>: accents, subdivisions, speed trainer</li>
+      <li><b>Ear training</b> for strings, notes and intervals</li>
+      <li><b>Tuning history</b>, string-change reminders and 4 extra themes</li>
+    </ul>
+    <div class="price"><b>$3.99</b> once, or <b>$0.99</b>/month</div>
+    <button class="go wide" id="buyPro">Unlock Pro</button>
+    <p class="hint">Test mode: payments are not connected yet, so this unlocks Pro on this device for free. <button type="button" class="link" id="restorePro">Restore purchase</button></p>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <script src="js/pitch.js"></script>
 <script src="js/instruments.js"></script>
-<script src="js/app.js"></script>
+<script src="js/core.js"></script>
+<script src="js/tuner.js"></script>
+<script src="js/metronome.js"></script>
+<script src="js/chords.js"></script>
+<script src="js/ear.js"></script>
+<script src="js/shell.js"></script>
 </body>
 </html>

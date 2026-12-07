@@ -1,14 +1,27 @@
 # Peghead Tuner
 
-A phone-first tuner for guitar, bass, ukulele and banjo. It runs in the browser, installs to the home screen as an app (PWA) and works offline.
+A phone-first tuner, metronome, chord library and ear trainer for guitar, bass, ukulele and banjo. It runs in the browser, installs to the home screen as an app (PWA) and works offline.
 
 ## Features
-- Live microphone pitch detection (McLeod pitch method), needle meter from −50 to +50 cents, in-tune lamp at ±5 cents
-- Headstock view: tap a peg to lock onto that string; strings you have tuned get a tick
-- Instruments: 6, 7 and 12-string guitar, 4 and 5-string bass, ukulele, 5-string banjo, each with its own tunings
-- My guitars: name each of your guitars and it remembers its instrument and tuning
-- Auto, locked and chromatic modes, A4 calibration (415 to 466 Hz)
-- Plucked reference tones, tune from a recorded clip, keep-screen-awake, vibrate when in tune
+
+| | Free | Pro |
+|---|---|---|
+| Tuner (needle, auto / locked / chromatic, A4 415–466 Hz) | ✓ | ✓ |
+| Instruments: 6, 7, 12-string guitar, 4 and 5-string bass, ukulele, banjo, with preset tunings | ✓ | ✓ |
+| Headstock view, reference tones, tune from a recording, keep screen awake, vibrate | ✓ | ✓ |
+| Saved guitars | 3 | Unlimited |
+| Metronome with tap tempo | ✓ | ✓ |
+| Metronome accents, subdivisions, sounds, speed trainer | | ✓ |
+| Chord library | 12 open chords | 12 keys × 8 types |
+| Strobe display | | ✓ |
+| Custom tunings | | ✓ |
+| Ear training (strings, notes, intervals) | | ✓ |
+| Tuning history and string-change reminders | | ✓ |
+| Themes | Cherry burst | + Ebony, Tobacco burst, Seafoam, Arctic white |
+
+Pro is unlocked locally in **test mode** (no payment provider is connected). To sell it, replace the
+`buyPro` / `restorePro` handlers in `js/shell.js` with a real checkout (for example Stripe Payment Links on
+the web, or Google Play Billing / StoreKit after wrapping with Capacitor) and set `PH.pro.set(true)` on success.
 
 ## Layout
 ```
@@ -16,11 +29,16 @@ index.html             app shell
 css/app.css            styles
 js/pitch.js            pitch detection (pure functions, also used by tests)
 js/instruments.js      instruments, tunings, default guitars
-js/app.js              UI, microphone, tones, saved guitars
+js/core.js             saved state, audio, plucked tones, Pro gate, sheets
+js/tuner.js            tuner, strobe, headstock, guitars, custom tunings, history
+js/metronome.js        metronome scheduler
+js/chords.js           chord shapes and diagrams
+js/ear.js              ear training
+js/shell.js            tabs, themes, Pro screens, install
 manifest.webmanifest   install metadata
 sw.js                  offline cache (bump VERSION on each release)
 icons/                 app icons
-test/pitch.test.js     node test/pitch.test.js
+test/                  node test/pitch.test.js && node test/chords.test.js
 ```
 
 ## Run locally
