@@ -70,6 +70,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .meter svg { display: block; width: 100%; height: auto; max-height: 26vh; margin: 0 auto; }
 .meter canvas { display: block; width: 100%; height: min(26vh, 170px); }
 .meter.is-strobe { padding: 30px 8px 8px; }
+.meter [hidden] { display: none; }
 .needle { stroke: var(--needle); }
 .dial-hint { fill: var(--hint); }
 .lamp { position: absolute; top: 10px; right: 12px; display: flex; gap: 6px; align-items: center; font: 600 14px "Barlow Condensed"; color: #6a5a50; }

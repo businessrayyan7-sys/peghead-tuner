@@ -1,5 +1,5 @@
 /* Offline cache. Bump VERSION when any app file changes. */
-const VERSION = "peghead-v2";
+const VERSION = "peghead-v3";
 const FILES = ["./", "index.html", "css/app.css", "js/pitch.js", "js/instruments.js", "js/core.js", "js/tuner.js",
   "js/metronome.js", "js/chords.js", "js/ear.js", "js/shell.js",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png",
