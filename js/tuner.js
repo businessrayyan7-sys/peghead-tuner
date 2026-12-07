@@ -38,18 +38,21 @@
 
   /* ---------- strobe (Pro) ---------- */
   const cv = $("strobe"), g2 = cv.getContext("2d");
-  let phase = [0, 0, 0], last = performance.now();
+  let phase = [0, 0, 0], last = performance.now(), strobeDirty = true, skin = null;
   function sizeStrobe() {
     const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1;
-    cv.width = Math.max(1, r.width * d); cv.height = Math.max(1, r.height * d);
+    cv.width = Math.max(1, r.width * d); cv.height = Math.max(1, r.height * d); strobeDirty = true; skin = null;
   }
   const roStrobe = new ResizeObserver(sizeStrobe);
   roStrobe.observe(cv);
   function drawStrobe(dt) {
     const W = cv.width, H = cv.height;
     if (!W || !H) return;
-    const css = getComputedStyle(document.documentElement);
-    const ink = css.getPropertyValue("--faceInk").trim() || "#1b1414", okc = css.getPropertyValue("--ok").trim() || "#3ddc84";
+    if (!skin || skin.key !== document.documentElement.dataset.skin) {
+      const css = getComputedStyle(document.documentElement);
+      skin = { key: document.documentElement.dataset.skin, ink: css.getPropertyValue("--faceInk").trim() || "#1b1414", ok: css.getPropertyValue("--ok").trim() || "#3ddc84" };
+    }
+    const ink = skin.ink, okc = skin.ok;
     g2.clearRect(0, 0, W, H);
     const rows = 3, rh = H / rows, inTune = live && Math.abs(goal) < 2;
     for (let r = 0; r < rows; r++) {
@@ -64,9 +67,11 @@
 
   (function frame(now) {
     const dt = Math.min(64, now - last); last = now;
-    shown += (goal - shown) * (reduce ? 1 : 0.2);
-    needle.style.transform = `rotate(${(Math.max(-55, Math.min(55, shown)) / 50) * 0.9}rad)`;
-    if (state.display === "strobe" && pro.is()) drawStrobe(dt);
+    if (Math.abs(goal - shown) > 0.02) {           // only touch the DOM while the needle moves
+      shown += (goal - shown) * (reduce ? 1 : 0.2);
+      needle.style.transform = `rotate(${(Math.max(-55, Math.min(55, shown)) / 50) * 0.9}rad)`;
+    }
+    if (state.display === "strobe" && pro.is() && !cv.hidden && (live || strobeDirty)) { drawStrobe(dt); strobeDirty = live; }
     requestAnimationFrame(frame);
   })(performance.now());
 
@@ -74,7 +79,7 @@
     const strobe = state.display === "strobe" && pro.is();
     $("dial").hidden = strobe; cv.hidden = !strobe;
     $("meter").classList.toggle("is-strobe", strobe);
-    if (strobe) sizeStrobe();
+    if (strobe) { sizeStrobe(); strobeDirty = true; }
     document.querySelectorAll("#displaySeg button").forEach(b => b.setAttribute("aria-selected", b.dataset.d === (strobe ? "strobe" : "needle")));
   }
 
@@ -321,7 +326,7 @@
     if (changed) { active = i; renderPegs(); }
   }
   function idle() {
-    goal = 0; live = false; inTuneSince = 0; buzzed = false;
+    goal = 0; live = false; inTuneSince = 0; buzzed = false; strobeDirty = true;
     $("lamp").classList.remove("on");
     if (active !== -1) { active = -1; renderPegs(); }
   }

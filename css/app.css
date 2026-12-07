@@ -22,7 +22,7 @@
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; }
 body {
-  background: radial-gradient(120% 80% at 30% 0%, var(--hi) 0%, var(--bg) 55%, var(--deep) 100%) fixed var(--bg);
+  background: radial-gradient(120% 80% at 30% 0%, var(--hi) 0%, var(--bg) 55%, var(--deep) 100%) var(--bg);
   color: var(--ink); font: 16px/1.45 Barlow, system-ui, sans-serif;
   overflow: hidden; overscroll-behavior: none; user-select: none; -webkit-user-select: none;
 }
@@ -126,7 +126,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 /* ---------- tab bar ---------- */
 .tabs {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line);
-  background: color-mix(in srgb, var(--deep) 80%, transparent); backdrop-filter: blur(8px);
+  background: var(--deep);
   padding: 4px var(--pad-r) max(6px, env(safe-area-inset-bottom)) var(--pad-l);
 }
 .tabs button { background: none; border: 0; color: var(--soft); display: grid; justify-items: center; gap: 2px; padding: 6px 0; min-height: 52px; font: 600 13px Barlow; }
