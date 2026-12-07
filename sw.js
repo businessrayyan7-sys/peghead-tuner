@@ -1,7 +1,7 @@
 /* Offline cache. Bump VERSION when any app file changes. */
-const VERSION = "peghead-v6";
-const FILES = ["./", "index.html", "css/app.css?v=6", "js/pitch.js?v=6", "js/instruments.js?v=6", "js/core.js?v=6", "js/tuner.js?v=6",
-  "js/metronome.js?v=6", "js/chords.js?v=6", "js/ear.js?v=6", "js/shell.js?v=6",
+const VERSION = "peghead-v7";
+const FILES = ["./", "index.html", "css/app.css?v=7", "js/pitch.js?v=7", "js/instruments.js?v=7", "js/core.js?v=7", "js/tuner.js?v=7",
+  "js/metronome.js?v=7", "js/chords.js?v=7", "js/ear.js?v=7", "js/shell.js?v=7",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png",
   "icons/apple-touch-icon.png", "icons/favicon-32.png"];
 

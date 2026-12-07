@@ -353,9 +353,14 @@
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("unsupported");
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     } catch (e) {
-      note(e && e.name === "NotAllowedError"
-        ? "<b>Microphone access was refused.</b> Allow the microphone for this site in your browser settings, then tap Start again."
-        : "<b>The microphone is not available here.</b> Open the app in Chrome, Safari or Edge over https. Reference tones and audio clips still work.");
+      let embedded = false;
+      try { embedded = window.self !== window.top; } catch (x) { embedded = true; }
+      const full = '<a href="https://businessrayyan7-sys.github.io/peghead-tuner/" target="_blank" rel="noopener">open the full app</a>';
+      note(embedded
+        ? `<b>This view blocks the microphone.</b> To tune live, ${full}. Everything else here works: reference tones, metronome, chords and ear training.`
+        : e && e.name === "NotAllowedError"
+          ? "<b>Microphone access was refused.</b> Allow the microphone for this site in your browser settings, then tap Start again."
+          : `<b>The microphone is not available here.</b> Open the app in Chrome, Safari or Edge over https, or ${full}. Reference tones and audio clips still work.`);
       return;
     }
     const c = ac(); await c.resume();

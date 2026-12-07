@@ -89,6 +89,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .msg { display: none; padding: 12px 14px; border-radius: 12px; background: #000b; color: #fff; font-size: 15px; }
 .msg.show { display: block; }
 .msg b { color: #ffb340; }
+.msg a { color: #fff; font-weight: 600; }
 
 .head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(90px, 1.1fr) minmax(0, 1fr); gap: 6px; min-height: 160px; }
 .stock { position: relative; }
