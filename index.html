@@ -15,8 +15,8 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=8">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=9">
 </head>
 <body>
 <div class="app">
@@ -33,17 +33,14 @@
 
     <div class="top">
       <div class="meter" id="meter">
-        <div class="lamp" id="lamp"><i></i>In tune</div>
+        <canvas id="pix" class="pix" aria-hidden="true"></canvas>
+        <div class="lamp" id="lamp"><i></i>locked in</div>
         <svg id="dial" viewBox="0 0 600 300" role="img" aria-label="Needle meter from 50 cents flat to 50 cents sharp"></svg>
         <canvas id="strobe" hidden aria-label="Strobe display: bands drift left when flat, right when sharp, and stand still when in tune"></canvas>
       </div>
-      <div class="read">
-        <div class="note" id="note" aria-live="polite">E<sub>2</sub></div>
-        <div class="stats">
-          <div class="stat" id="cents">0 ¢</div>
-          <div class="stat small" id="hz">– Hz heard · <span id="tgt">82.41 Hz</span> target</div>
-          <div class="verdict" id="verdict">Tap Start, then pluck a string</div>
-        </div>
+      <div class="led" id="led">
+        <span class="led-tag" id="ledTag" hidden></span>
+        <div class="verdict" id="verdict" role="status" aria-live="polite">tap start, then pluck a string</div>
       </div>
       <div class="msg" id="msg" role="alert"></div>
     </div>
@@ -186,13 +183,13 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/pitch.js?v=8"></script>
-<script src="js/instruments.js?v=8"></script>
-<script src="js/core.js?v=8"></script>
-<script src="js/tuner.js?v=8"></script>
-<script src="js/metronome.js?v=8"></script>
-<script src="js/chords.js?v=8"></script>
-<script src="js/ear.js?v=8"></script>
-<script src="js/shell.js?v=8"></script>
+<script src="js/pitch.js?v=9"></script>
+<script src="js/instruments.js?v=9"></script>
+<script src="js/core.js?v=9"></script>
+<script src="js/tuner.js?v=9"></script>
+<script src="js/metronome.js?v=9"></script>
+<script src="js/chords.js?v=9"></script>
+<script src="js/ear.js?v=9"></script>
+<script src="js/shell.js?v=9"></script>
 </body>
 </html>

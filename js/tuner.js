@@ -14,7 +14,6 @@
   const tuningIdx = () => { const t = profile().tuning || 0; return t < tunings().length ? t : 0; };
   const strings = () => tunings()[tuningIdx()][1].split(" ").map(n => ({ n, m: midiOf(n) }));
   const hz = m => freqOf(m, state.a4);
-  const label = m => NAMES[m % 12] + "<sub>" + (Math.floor(m / 12) - 1) + "</sub>";
   const tuned = new Set();
   const firstOff = new Map();   // string index → cents when first heard this session
 
@@ -22,14 +21,16 @@
   const CX = 300, CY = 290, R = 250;
   const pt = (c, r) => { const a = (c / 50) * 0.9; return [CX + r * Math.sin(a), CY - r * Math.cos(a)]; };
   {
-    let s = `<path d="M${pt(-5, R)}A${R} ${R} 0 0 1 ${pt(5, R)}L${pt(5, R - 34)}A${R - 34} ${R - 34} 0 0 0 ${pt(-5, R - 34)}Z" fill="#3ddc84" opacity=".6"/>`;
+    // Pixel-style dial: square ticks, pixel font, chunky square hub.
+    let s = `<path d="M${pt(-5, R)}A${R} ${R} 0 0 1 ${pt(5, R)}L${pt(5, R - 34)}A${R - 34} ${R - 34} 0 0 0 ${pt(-5, R - 34)}Z" class="zone"/>`;
     for (let c = -50; c <= 50; c += 5) {
       const big = c % 25 === 0, [x1, y1] = pt(c, R), [x2, y2] = pt(c, R - (big ? 30 : 16));
-      s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="currentColor" stroke-width="${big ? 4 : 2}" stroke-linecap="round"/>`;
-      if (big) { const [tx, ty] = pt(c, R - 58); s += `<text x="${tx}" y="${ty + 9}" text-anchor="middle" font-family="Barlow Condensed" font-weight="600" font-size="28" fill="currentColor">${c > 0 ? "+" + c : c}</text>`; }
+      s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="currentColor" stroke-width="${big ? 6 : 3}" opacity="${big ? 1 : .55}"/>`;
+      if (big) { const [tx, ty] = pt(c, R - 60); s += `<text x="${tx}" y="${ty + 9}" text-anchor="middle" class="dial-num">${c > 0 ? "+" + c : c}</text>`; }
     }
-    s += `<text x="40" y="282" font-family="Barlow Condensed" font-weight="700" font-size="30" class="dial-hint">♭ flat</text><text x="560" y="282" text-anchor="end" font-family="Barlow Condensed" font-weight="700" font-size="30" class="dial-hint">sharp ♯</text>`;
-    s += `<g id="needle" style="transform-origin:${CX}px ${CY}px"><line x1="${CX}" y1="${CY + 8}" x2="${CX}" y2="${CY - R + 6}" class="needle" stroke-width="6" stroke-linecap="round"/></g><circle cx="${CX}" cy="${CY}" r="20" fill="#2a1a1a"/><circle cx="${CX - 5}" cy="${CY - 6}" r="6" fill="#ffffff55"/>`;
+    s += `<text x="34" y="280" class="dial-hint">◂ flat</text><text x="566" y="280" text-anchor="end" class="dial-hint">sharp ▸</text>`;
+    s += `<g id="needle" style="transform-origin:${CX}px ${CY}px"><rect x="${CX - 3}" y="${CY - R + 6}" width="6" height="${R + 2}" class="needle"/></g>` +
+      `<rect x="${CX - 16}" y="${CY - 16}" width="32" height="32" class="hub"/><rect x="${CX - 8}" y="${CY - 8}" width="8" height="8" fill="#ffffff66"/>`;
     $("dial").innerHTML = s;
   }
   const needle = $("needle");
@@ -49,7 +50,7 @@
     const W = cv.width, H = cv.height;
     if (!W || !H) return;
     if (!skin || skin.key !== document.documentElement.dataset.skin) {
-      const css = getComputedStyle(document.documentElement);
+      const css = getComputedStyle($("meter"));
       skin = { key: document.documentElement.dataset.skin, ink: css.getPropertyValue("--faceInk").trim() || "#1b1414", ok: css.getPropertyValue("--ok").trim() || "#3ddc84" };
     }
     const ink = skin.ink, okc = skin.ok;
@@ -65,21 +66,125 @@
     g2.globalAlpha = 1;
   }
 
+  /* ---------- pixel screen behind the needle ----------
+     A tiny low-res canvas (one canvas pixel = one chunky screen pixel) scaled up with
+     image-rendering: pixelated. Dithered backdrop, phosphor afterglow behind the needle,
+     drifting idle sparkles, sparks that stream toward centre when off pitch, and green
+     bursts and ripples when in tune. Runs at ~30 fps and only while the meter is visible. */
+  const pix = $("pix"), pg = pix.getContext("2d");
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const PX = { gw: 0, gh: 0, img: null, base: null, trail: null, hx: 0, hy: 0, rad: 0, key: null, col: null };
+  const parts = [], rings = [];
+  let pixLast = 0, spawnAcc = 0, ringT = 0;
+  const hex = (v, d) => {
+    v = (v || "").trim();
+    if (/^#[0-9a-f]{3}$/i.test(v)) v = "#" + [...v.slice(1)].map(x => x + x).join("");
+    return /^#[0-9a-f]{6}/i.test(v) ? [1, 3, 5].map(i => parseInt(v.slice(i, i + 2), 16)) : d;
+  };
+  const mixc = (a, b, t) => a.map((x, i) => Math.round(x + (b[i] - x) * t));
+  function pixColours() {
+    const css = getComputedStyle(document.documentElement);
+    const bg = hex(css.getPropertyValue("--bg"), [77, 11, 20]);
+    PX.key = document.documentElement.dataset.skin;
+    PX.col = {
+      idle: [127, 216, 255], ok: hex(css.getPropertyValue("--ok"), [61, 220, 132]), warn: hex(css.getPropertyValue("--warn"), [255, 179, 64]),
+      shades: [0, .14, .26, .38].map(t => mixc([6, 4, 10], bg, t))
+    };
+  }
+  function sizePix() {
+    const m = $("meter").getBoundingClientRect(), d = $("dial").getBoundingClientRect();
+    if (!m.width || !d.width) { PX.gw = 0; return; }
+    const cell = Math.max(3, Math.round(m.width / 110));
+    const gw = Math.ceil(m.width / cell), gh = Math.ceil(m.height / cell), k = d.width / 600 / cell;
+    pix.width = gw; pix.height = gh;
+    Object.assign(PX, { gw, gh, img: pg.createImageData(gw, gh), trail: new Float32Array(gw * gh),
+      hx: (d.left - m.left) / cell + 300 * k, hy: (d.top - m.top) / cell + 290 * k, rad: 250 * k });
+    buildBase(); parts.length = 0;
+  }
+  function buildBase() {
+    if (!PX.col || PX.key !== document.documentElement.dataset.skin) pixColours();
+    const { gw, gh, hx, hy } = PX, sh = PX.col.shades, base = new Uint8ClampedArray(gw * gh * 3);
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+      const t = Math.max(0, 1 - Math.hypot(x - hx, (y - hy) * 1.3) / (gw * 0.62));   // glow rising from the hub
+      const lv = Math.min(3, Math.floor(t * 3.2 + BAYER[(y & 3) * 4 + (x & 3)] / 16));
+      base.set(sh[lv], (y * gw + x) * 3);
+    }
+    PX.base = base; pixDirty = true;
+  }
+  let pixDirty = true;
+  new ResizeObserver(sizePix).observe($("meter"));
+
+  function spawn(kind, ang) {
+    const R = Math.random;
+    if (kind === "idle") return { x: R() * PX.gw, y: PX.gh * (0.25 + 0.75 * R()), vx: (R() - 0.5) * 1.5, vy: -(1 + R() * 3), life: 1.5 + R() * 3, max: 4.5, c: PX.col.idle, tw: R() * 6 };
+    if (kind === "ok") { const t = (R() - 0.5) * 2.6, sp = 10 + R() * 26; return { x: PX.hx, y: PX.hy - 2, vx: Math.sin(t) * sp, vy: -Math.cos(t) * sp, life: 0.5 + R() * 0.9, max: 1.4, c: PX.col.ok, tw: 0 }; }
+    const off = Math.min(1, Math.abs(goal) / 50), dir = goal > 0 ? -1 : 1, d = PX.rad * (0.55 + 0.45 * R());
+    return { x: PX.hx + Math.sin(ang) * d, y: PX.hy - Math.cos(ang) * d, vx: dir * (6 + 22 * off) * (0.4 + R()), vy: -R() * 6, life: 0.5 + R() * 0.8, max: 1.3, c: PX.col.warn, tw: 0 };
+  }
+  function stepPix(now) {
+    if (!PX.gw || pix.hidden) return;
+    const dt = Math.min(0.1, (now - pixLast) / 1000);
+    if (dt < (reduce ? 0.25 : 0.033) && !pixDirty) return;
+    pixLast = now; pixDirty = false;
+    if (PX.key !== document.documentElement.dataset.skin) buildBase();
+    const { gw, gh, hx, hy, rad, trail, base, img } = PX, C = PX.col;
+    const inTune = live && Math.abs(goal) < 5;
+    const ang = (Math.round(Math.max(-55, Math.min(55, shown)) * 2) / 100) * 0.9;
+    const tint = !live ? C.idle : inTune ? C.ok : C.warn;
+
+    if (!reduce) {
+      const off = Math.min(1, Math.abs(goal) / 50);
+      spawnAcc += (live ? (inTune ? 55 : 18 + 60 * off) : 9) * dt;
+      while (spawnAcc >= 1) { spawnAcc--; if (parts.length < 180) parts.push(spawn(!live ? "idle" : inTune ? "ok" : "warn", ang)); }
+      if (inTune && (ringT -= dt) <= 0) { rings.push({ r: 3 }); ringT = 0.7; }
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const p = parts[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+        if (p.life <= 0 || p.x < 0 || p.y < 0 || p.x >= gw || p.y >= gh) parts[i] = parts[parts.length - 1], parts.pop();
+      }
+      for (let i = rings.length - 1; i >= 0; i--) if ((rings[i].r += 34 * dt) > rad * 1.2) rings.splice(i, 1);
+    }
+    // phosphor afterglow: fade the old needle, stamp the new one
+    const fade = reduce ? 0 : Math.pow(0.8, dt / 0.033);
+    for (let i = 0; i < trail.length; i++) trail[i] *= fade;
+    const sx = Math.sin(ang), sy = -Math.cos(ang);
+    for (let d = 2; d < rad * 0.97; d += 0.6) {
+      const x = Math.round(hx + sx * d), y = Math.round(hy + sy * d);
+      if (x >= 0 && y >= 0 && x < gw && y < gh) trail[y * gw + x] = 1;
+    }
+    const px = img.data;
+    for (let i = 0, j = 0; i < trail.length; i++, j += 3) {
+      const t = trail[i] * 0.6, o = i * 4;
+      px[o] = base[j] + tint[0] * t; px[o + 1] = base[j + 1] + tint[1] * t; px[o + 2] = base[j + 2] + tint[2] * t; px[o + 3] = 255;
+    }
+    const add = (x, y, c, a) => {
+      x |= 0; y |= 0; if (x < 0 || y < 0 || x >= gw || y >= gh) return;
+      const o = (y * gw + x) * 4; px[o] += c[0] * a; px[o + 1] += c[1] * a; px[o + 2] += c[2] * a;
+    };
+    for (const p of parts) add(p.x, p.y, p.c, Math.min(1, p.life / p.max * 1.6) * (p.tw ? 0.55 + 0.45 * Math.sin(now / 300 + p.tw) : 1));
+    for (const g of rings) {
+      const a = Math.max(0, 1 - g.r / (rad * 1.2)) * 0.8;
+      for (let t = -1.6; t <= 1.6; t += 1 / g.r) add(hx + Math.sin(t) * g.r, hy - Math.cos(t) * g.r * 0.9, C.ok, a);
+    }
+    if (!live && reduce) for (let i = 0; i < 24; i++) add((i * 37) % gw, (i * 23) % gh, C.idle, 0.4);
+    pg.putImageData(img, 0, 0);
+  }
+
   (function frame(now) {
     const dt = Math.min(64, now - last); last = now;
     if (Math.abs(goal - shown) > 0.02) {           // only touch the DOM while the needle moves
       shown += (goal - shown) * (reduce ? 1 : 0.2);
-      needle.style.transform = `rotate(${(Math.max(-55, Math.min(55, shown)) / 50) * 0.9}rad)`;
+      needle.style.transform = `rotate(${(Math.round(Math.max(-55, Math.min(55, shown)) * 2) / 100) * 0.9}rad)`;
     }
     if (state.display === "strobe" && pro.is() && !cv.hidden && (live || strobeDirty)) { drawStrobe(dt); strobeDirty = live; }
+    stepPix(now);
     requestAnimationFrame(frame);
   })(performance.now());
 
   function applyDisplay() {
     const strobe = state.display === "strobe" && pro.is();
-    $("dial").toggleAttribute("hidden", strobe); cv.hidden = !strobe;   // SVG has no .hidden property
+    $("dial").toggleAttribute("hidden", strobe); cv.hidden = !strobe; pix.hidden = strobe;   // SVG has no .hidden property
     $("meter").classList.toggle("is-strobe", strobe);
-    if (strobe) { sizeStrobe(); strobeDirty = true; }
+    if (strobe) { sizeStrobe(); strobeDirty = true; } else sizePix();
     document.querySelectorAll("#displaySeg button").forEach(b => b.setAttribute("aria-selected", b.dataset.d === (strobe ? "strobe" : "needle")));
   }
 
@@ -145,8 +250,6 @@
     $("modeBtn").textContent = state.mode === "chromatic" ? "Chromatic" : state.lock >= 0 ? "Locked" : "Auto";
     $("toneBtn").textContent = state.tones ? "Tones on" : "Tones off";
     $("toneBtn").setAttribute("aria-pressed", state.tones);
-    const ss = strings();
-    if (!live) { $("note").innerHTML = label(ss[0].m); $("tgt").textContent = hz(ss[0].m).toFixed(2) + " Hz"; }
   }
   function refresh() { tuned.clear(); firstOff.clear(); active = -1; renderSelectors(); renderPegs(); configureAnalyser(); }
 
@@ -281,6 +384,37 @@
   };
   $("openSettings").onclick = () => { renderGuitars(); renderCustom(); renderHistory(); openSheet("settings"); };
 
+  /* ---------- retro status bar: Gen Z one-liners ----------
+     Each state keeps the line it picked until the next pluck, so the bar doesn't flicker
+     between phrases while you turn the peg. Every line still says which way to turn. */
+  const SAY = {
+    idle:     ["tap start, then pluck a string", "press start, bestie", "player 1, you ready?", "mic's chillin. tap start"],
+    listen:   ["listening... hit a string", "ears on. pluck something", "mic is hot. go off", "waiting on your twang"],
+    stop:     ["paused. touch grass", "mic off. brb", "stopped. run it back?"],
+    near:     ["almost... hold it", "so close. don't move", "lowkey there. hold"],
+    ok:       ["locked in fr", "no cap, perfect", "slay. in tune", "ate. left no crumbs", "it's giving in tune", "main character pitch"],
+    all:      ["all strings in tune. go off!", "whole guitar ate. gg", "full send, every string slaps"],
+    flat:     ["lil flat. tighten a bit", "a hair low. crank it up", "kinda flat ngl. tighten"],
+    flatBig:  ["bro that's way flat. tighten", "down bad. tighten it up", "flat era. crank it up"],
+    sharp:    ["lil sharp. loosen a bit", "a hair high. ease off", "kinda sharp ngl. loosen"],
+    sharpBig: ["bro that's way sharp. loosen", "too high, chill. loosen", "sharp era. back it off"]
+  };
+  const CLS = { ok: "ok", all: "ok", near: "near", flat: "flat", flatBig: "flat", sharp: "sharp", sharpBig: "sharp" };
+  let picks = {}, sayKey = "";
+  const fresh = () => { picks = {}; };
+  function say(k) {
+    if ((k === sayKey && picks[k]) || (sayKey === "all" && k === "ok")) return;
+    sayKey = k;
+    const pool = SAY[k];
+    if (!picks[k]) picks[k] = pool[Math.floor(Math.random() * pool.length)];
+    const v = $("verdict");
+    v.className = "verdict " + (CLS[k] || "");
+    v.textContent = picks[k];
+    if (!reduce) { v.classList.remove("pop"); void v.offsetWidth; v.classList.add("pop"); }
+  }
+  function ledTag(t) { const el = $("ledTag"); if (!el) return; el.textContent = t; el.hidden = !t; }
+  say("idle");
+
   /* ---------- showing a reading ---------- */
   let inTuneSince = 0, buzzed = false;
   function show(f) {
@@ -296,21 +430,17 @@
     const tf = hz(m), c = cents(f, tf);
     goal = c; live = true;
     if (i >= 0 && !firstOff.has(i)) firstOff.set(i, c);
-    $("note").innerHTML = label(m);
-    $("cents").textContent = (c > 0 ? "+" : c < 0 ? "−" : "") + Math.abs(c).toFixed(Math.abs(c) < 10 ? 1 : 0) + " ¢";
-    $("hz").firstChild.textContent = f.toFixed(1) + " Hz heard · ";
-    $("tgt").textContent = tf.toFixed(2) + " Hz";
-    const v = $("verdict"), now = performance.now();
+    ledTag(state.mode === "chromatic" ? NAMES[m % 12] + (Math.floor(m / 12) - 1) : "");
+    const now = performance.now();
     let changed = i !== active;
     if (Math.abs(c) < 5) {
       if (!inTuneSince) inTuneSince = now;
       const held = now - inTuneSince > 350;
-      v.className = "verdict" + (held ? " ok" : "");
-      v.textContent = held ? "In tune" : "Almost, hold it";
+      say(held ? "ok" : "near");
       $("lamp").classList.toggle("on", held);
       if (held && i >= 0 && !tuned.has(i)) {
         tuned.add(i); changed = true;
-        if (tuned.size === ss.length) { v.textContent = "All strings in tune"; toast("Every string is in tune"); logSession(); }
+        if (tuned.size === ss.length) { say("all"); toast("Every string is in tune"); logSession(); }
         else if (state.lock >= 0) {           // locked: move on to the next untuned string
           const next = ss.findIndex((_, k) => !tuned.has(k));
           if (next >= 0) { state.lock = next; save(); renderSelectors(); }
@@ -320,13 +450,13 @@
     } else {
       inTuneSince = 0; buzzed = false;
       $("lamp").classList.remove("on");
-      v.className = "verdict " + (c < 0 ? "flat" : "sharp");
-      v.textContent = (c < 0 ? "Too low, tighten" : "Too high, loosen") + (Math.abs(c) > 50 ? " a lot" : "");
+      say((c < 0 ? "flat" : "sharp") + (Math.abs(c) > 25 ? "Big" : ""));
     }
     if (changed) { active = i; renderPegs(); }
   }
   function idle() {
     goal = 0; live = false; inTuneSince = 0; buzzed = false; strobeDirty = true;
+    fresh(); ledTag("");
     $("lamp").classList.remove("on");
     if (active !== -1) { active = -1; renderPegs(); }
   }
@@ -369,7 +499,7 @@
     c.createMediaStreamSource(stream).connect(an);
     configureAnalyser();
     $("go").textContent = "Stop"; $("go").classList.add("stop");
-    $("verdict").className = "verdict"; $("verdict").textContent = "Listening… pluck a string";
+    fresh(); say("listen");
     timer = setInterval(tick, 50);
     if (state.awake) lockScreen();
   }
@@ -378,8 +508,7 @@
     if (stream) stream.getTracks().forEach(t => t.stop());
     stream = null; an = null;
     $("go").textContent = "Start"; $("go").classList.remove("stop");
-    $("verdict").className = "verdict"; $("verdict").textContent = "Stopped";
-    idle(); unlockScreen();
+    idle(); say("stop"); unlockScreen();
   }
   function tick() {
     an.getFloatTimeDomainData(raw);
