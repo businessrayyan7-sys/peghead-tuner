@@ -100,12 +100,13 @@
     buy(id) { if (B) B.buy(id); else toast("Get Pro in the Android app. It's coming to Google Play soon!"); },
     restore() { if (B) B.restore(); else toast("Purchases live in the Android app. Restore them there."); },
     manage() { if (B) B.manageSubscription(); },
-    grant(on) { state.proSource = on ? "store" : ""; pro.set(!!on); }
+    // A secret owner unlock (5 quick taps on a title) keeps Pro on even when the store says no.
+    grant(on) { state.proSource = on ? "store" : (state.secretPro ? "secret" : ""); pro.set(!!on || !!state.secretPro); }
   };
   const priceListeners = [];
   billing.onPrices = f => priceListeners.push(f);
   if (B) {
-    try { const s = JSON.parse(B.state()); billing.via = s.via || null; state.proSource = s.pro ? "store" : ""; state.pro = !!s.pro; save(); } catch (e) {}
+    try { const s = JSON.parse(B.state()); billing.via = s.via || null; state.proSource = s.pro ? "store" : (state.secretPro ? "secret" : ""); state.pro = !!s.pro || !!state.secretPro; save(); } catch (e) {}
     window.addEventListener("peghead-billing", e => {
       const d = e.detail || {};
       if (d.type === "entitlement") { const was = state.pro; billing.via = d.via || billing.via; billing.grant(d.pro); if (d.pro && !was) toast("Pro unlocked. Enjoy!"); }
@@ -114,11 +115,27 @@
       if (d.type === "error") toast("Store: " + (d.message || "something went wrong"));
     });
     try { B.loadProducts(); } catch (e) {}
-  } else if (state.pro && !(DEV && state.proSource === "dev")) {
+  } else if (state.pro && !state.secretPro && !(DEV && state.proSource === "dev")) {
     // Old builds had a free test-mode unlock. Without the store, Pro is never kept.
     state.pro = false; state.proSource = ""; save();
   }
   document.documentElement.classList.toggle("is-pro", !!state.pro);
+
+  /* ---------- secret unlock ----------
+     Tap any screen title (Metronome, Chords, Ear training, Peghead Pro) 5 times within 2 seconds:
+     Pro turns on for this device and says "hello world". 5 more taps turn it back off. */
+  let taps = [];
+  document.addEventListener("click", e => {
+    if (!e.target.closest(".bar h1, #proTitle")) return;
+    const now = Date.now();
+    taps = taps.filter(t => now - t < 2000); taps.push(now);
+    if (taps.length < 5) return;
+    taps = [];
+    state.secretPro = !state.secretPro;
+    if (state.secretPro) { state.proSource = "secret"; pro.set(true); const d = $("proSheet"); if (d && d.open) d.close(); toast("hello world"); }
+    else { const store = B && (() => { try { return !!JSON.parse(B.state()).pro; } catch (x) { return false; } })();
+      state.proSource = store ? "store" : ""; pro.set(!!store); toast("goodbye world"); }
+  });
 
   window.PH = { $, esc, state, save, ac, pluck, toast, openSheet, pro, billing };
   // Developer-only switch, only on localhost and only from the browser console: PH.devPro(true)
