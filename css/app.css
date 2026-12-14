@@ -200,7 +200,10 @@ input[type=range] { width: 100%; accent-color: var(--ok); height: 44px; }
 .chord span { font-size: 13px; opacity: .7; }
 .chord .dot { fill: var(--faceInk); }
 .chord .dot-ink { stroke: var(--faceInk); }
-.chord.locked svg { opacity: .3; filter: blur(1.5px); }
+.chord.locked { align-content: center; min-height: 172px; border-style: dashed; }
+.chord .padlock { width: 44px; height: 44px; margin: 14px 0; color: var(--faceInk); opacity: .55; }
+.chord .padlock .hole { fill: var(--face); }
+.roots .chip:disabled { opacity: .4; }
 .chord.locked span { opacity: 1; font: 700 12px Barlow; padding: 2px 8px; border-radius: 6px; background: var(--warn); color: #241400; }
 
 /* ---------- ear training ---------- */

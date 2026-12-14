@@ -84,7 +84,25 @@
     set(v) { state.pro = !!v; save(); document.documentElement.classList.toggle("is-pro", state.pro); listeners.forEach(f => f(state.pro)); },
     onChange(f) { listeners.push(f); }
   };
+
+  /* ---------- Billing hook ----------
+     Real payments plug in here. A store bridge (Google Play Billing in the Android app) sets
+     window.PegheadBilling = { buy(productId), restore() } and reports the result by calling
+     PH.billing.grant(true | false). Pro is only kept when the store granted it. Until a bridge
+     exists, Pro can't be bought and the app says it is coming soon. */
+  const DEV = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const billing = {
+    PRODUCT: "peghead_pro",
+    ready: () => !!(window.PegheadBilling && window.PegheadBilling.buy),
+    buy() { if (billing.ready()) window.PegheadBilling.buy(billing.PRODUCT); else toast("Pro is coming soon on Google Play. Stay tuned!"); },
+    restore() { if (billing.ready()) window.PegheadBilling.restore(); else toast("Nothing to restore yet. Pro isn't on sale so far."); },
+    grant(on) { state.proSource = on ? "store" : ""; pro.set(on); if (on) toast("Pro unlocked. Enjoy!"); }
+  };
+  // Old builds had a free test-mode unlock. Drop any Pro flag that didn't come from the store.
+  if (state.pro && state.proSource !== "store" && !(DEV && state.proSource === "dev")) { state.pro = false; save(); }
   document.documentElement.classList.toggle("is-pro", !!state.pro);
 
-  window.PH = { $, esc, state, save, ac, pluck, toast, openSheet, pro };
+  window.PH = { $, esc, state, save, ac, pluck, toast, openSheet, pro, billing };
+  // Developer-only switch, only on localhost and only from the browser console: PH.devPro(true)
+  if (DEV) window.PH.devPro = on => { state.proSource = on ? "dev" : ""; pro.set(on); };
 })();
