@@ -1,0 +1,8 @@
+<resources>
+  <string name="app_name">Peghead Tuner</string>
+  <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@android:color/black</item>
+    <item name="android:statusBarColor">#ff4d0b14</item>
+    <item name="android:navigationBarColor">#ff000000</item>
+  </style>
+</resources>
