@@ -19,10 +19,11 @@ A phone-first tuner, metronome, chord library and ear trainer for guitar, bass, 
 | Tuning history and string-change reminders | | ✓ |
 | Themes | Cherry burst | + Ebony, Tobacco burst, Seafoam, Arctic white |
 
-Pro can't be bought yet: there is no free test unlock any more, and older test unlocks are cleared on load.
-Payments plug into the billing hook in `js/core.js`. A store bridge (Google Play Billing in the Android app) defines
-`window.PegheadBilling = { buy(productId), restore() }` and reports back with `PH.billing.grant(true | false)`.
-Product id: `peghead_pro`. For development only, on localhost, run `PH.devPro(true)` in the browser console.
+Pro is sold only through Google Play Billing in the Android app (products `pro_lifetime` and `pro_monthly`).
+The app's native bridge exposes `window.PegheadBilling` and sends `peghead-billing` events; `js/core.js` turns
+Pro on or off only from its entitlement events. On the website there's no bridge, so Pro can't be bought and
+the Pro sheet points to the Android app. The old free test unlock is gone and leftover test unlocks are cleared.
+Contract: see the billing plan in the Android notes. For development only, on localhost, run `PH.devPro(true)` in the browser console.
 
 Locked Pro chords render as a padlock tile with no diagram.
 
