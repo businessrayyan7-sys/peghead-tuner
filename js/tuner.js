@@ -1,6 +1,6 @@
 /* Tuner: needle and strobe displays, headstock, microphone, guitars, custom tunings, history. */
 {
-  const { NAMES, detect, decimate, midiOf, freqOf, cents } = window.Pitch;
+  const { NAMES, analyse, midiOf, freqOf, cents } = window.Pitch;
   const { INSTRUMENTS } = window.Instruments;
   const { $, esc, state, save, ac, pluck, toast, openSheet, pro } = window.PH;
   const FREE_GUITARS = 3;
@@ -462,7 +462,7 @@
   }
 
   /* ---------- microphone ---------- */
-  let stream, an, raw, small, timer, hist = [], quiet = 0, dec = 2;
+  let stream, an, raw, timer, hist = [], quiet = 0;
   const note = html => { const m = $("msg"); m.innerHTML = html ? '<span class="x" aria-hidden="true">✕</span>' + html : ""; m.classList.toggle("show", !!html); };
   $("msg").onclick = e => { if (!e.target.closest("a")) note(""); };   // tap the message to dismiss it
   function limits() {
@@ -471,11 +471,8 @@
   }
   function configureAnalyser() {
     if (!an) return;
-    const low = limits().minHz < 50;
-    dec = low ? 4 : 2;
-    an.fftSize = low ? 8192 : 4096;
+    an.fftSize = limits().minHz < 50 ? 8192 : 4096;
     raw = new Float32Array(an.fftSize);
-    small = new Float32Array(an.fftSize / dec);
     hist = [];
   }
   async function start() {
@@ -512,8 +509,7 @@
   }
   function tick() {
     an.getFloatTimeDomainData(raw);
-    decimate(raw, small, dec);
-    const r = detect(small, an.context.sampleRate / dec, limits());
+    const r = analyse(raw, an.context.sampleRate, limits());   // coarse MPM + per-harmonic fit (pitch.js)
     if (!r) { if (++quiet > 16) { hist = []; idle(); } return; }
     quiet = 0;
     if (hist.length && Math.abs(cents(r.f, hist[hist.length - 1])) > 80) hist = [];
@@ -535,11 +531,9 @@
     $("settings").close();
     try {
       const ab = await ac().decodeAudioData(await file.arrayBuffer());
-      const ch = ab.getChannelData(0), lim = limits(), k = lim.minHz < 50 ? 4 : 2, W = k === 4 ? 8192 : 4096;
-      const h = new Float32Array(W / k), fs = [];
+      const ch = ab.getChannelData(0), lim = limits(), W = lim.minHz < 50 ? 8192 : 4096, fs = [];
       for (let o = 0; o + W <= ch.length; o += W / 2) {
-        decimate(ch.subarray(o, o + W), h, k);
-        const r = detect(h, ab.sampleRate / k, lim);
+        const r = analyse(ch.subarray(o, o + W), ab.sampleRate, lim);
         if (r && r.clarity > 0.85) fs.push(r.f);
       }
       if (fs.length < 3) { note("<b>No clear note in that clip.</b> Record a few seconds of one string ringing, close to the instrument."); return; }
