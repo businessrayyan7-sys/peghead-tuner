@@ -1,0 +1,81 @@
+name: Android release (AAB + APK)
+
+# Builds the Play Store app bundle (.aab) and a matching APK from the web app in this repo.
+# Signed when these repository secrets exist (Settings > Secrets and variables > Actions):
+#   PEGHEAD_KEYSTORE_BASE64   base64 of peghead-release.jks
+#   PEGHEAD_KEYSTORE_PASSWORD keystore password (key password is assumed the same unless
+#   PEGHEAD_KEY_PASSWORD      is set)
+# Without them it still builds (unsigned), which is enough to check that the build works.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Version name shown to users (e.g. 11.0)"
+        required: false
+        default: "11.0"
+  pull_request:
+    paths: ["android/**", ".github/workflows/android-release.yml", "index.html", "js/**", "css/**"]
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.6.0"
+
+      - name: Copy web app into Android assets
+        run: bash android/prepare-web.sh
+
+      - name: Versions
+        run: |
+          # Play needs every upload to have a higher versionCode. Sideloaded builds used 9 and 10.
+          echo "VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=${{ inputs.version_name || '11.0' }}" >> "$GITHUB_ENV"
+
+      - name: Signing key
+        env:
+          KS_B64: ${{ secrets.PEGHEAD_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.PEGHEAD_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.PEGHEAD_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/peghead-release.jks"
+            echo "PEGHEAD_KEYSTORE=$RUNNER_TEMP/peghead-release.jks" >> "$GITHUB_ENV"
+            echo "::add-mask::$KS_PASS"
+            echo "PEGHEAD_KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+            if [ -n "$KEY_PASS" ]; then echo "PEGHEAD_KEY_PASSWORD=$KEY_PASS" >> "$GITHUB_ENV"; fi
+            echo "Signing with the Peghead release key."
+          else
+            echo "::notice::No signing secrets set, building UNSIGNED (fine for a CI check, not for Play upload)."
+          fi
+
+      - name: Build
+        run: gradle -p android --no-daemon :app:bundleRelease :app:assembleRelease
+
+      - name: Collect outputs
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/bundle/release/*.aab "out/PegheadTuner-${VERSION_NAME}-${VERSION_CODE}.aab"
+          cp android/app/build/outputs/apk/release/*.apk "out/PegheadTuner-${VERSION_NAME}-${VERSION_CODE}.apk"
+          ls -l out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: peghead-release-${{ env.VERSION_CODE }}
+          path: out/
+          retention-days: 30
