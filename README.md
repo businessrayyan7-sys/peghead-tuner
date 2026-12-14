@@ -12,16 +12,20 @@ A phone-first tuner, metronome, chord library and ear trainer for guitar, bass, 
 | Saved guitars | 3 | Unlimited |
 | Metronome with tap tempo | ✓ | ✓ |
 | Metronome accents, subdivisions, sounds, speed trainer | | ✓ |
-| Chord library | 12 open chords | 12 keys × 8 types |
+| Chord library | 12 open chords | 12 keys × 16 types, alternate shapes up the neck, 15 slash chords |
 | Strobe display | | ✓ |
 | Custom tunings | | ✓ |
 | Ear training (strings, notes, intervals) | | ✓ |
 | Tuning history and string-change reminders | | ✓ |
 | Themes | Cherry burst | + Ebony, Tobacco burst, Seafoam, Arctic white |
 
-Pro is unlocked locally in **test mode** (no payment provider is connected). To sell it, replace the
-`buyPro` / `restorePro` handlers in `js/shell.js` with a real checkout (for example Stripe Payment Links on
-the web, or Google Play Billing / StoreKit after wrapping with Capacitor) and set `PH.pro.set(true)` on success.
+Pro is sold only through Google Play Billing in the Android app (products `pro_lifetime` and `pro_monthly`).
+The app's native bridge exposes `window.PegheadBilling` and sends `peghead-billing` events; `js/core.js` turns
+Pro on or off only from its entitlement events. On the website there's no bridge, so Pro can't be bought and
+the Pro sheet points to the Android app. The old free test unlock is gone and leftover test unlocks are cleared.
+Contract: see the billing plan in the Android notes. For development only, on localhost, run `PH.devPro(true)` in the browser console.
+
+Locked Pro chords render as a padlock tile with no diagram.
 
 ## Layout
 ```

@@ -38,13 +38,28 @@
   /* Pro card and sheet */
   function renderProCard() {
     $("proCard").innerHTML = pro.is()
-      ? `<b>Peghead Pro is active</b><span>Thanks for supporting the app. Every feature is unlocked on this device.</span><button type="button" class="link" id="lockPro">Switch back to Free (test mode)</button>`
+      ? `<b>Peghead Pro is active</b><span>Thanks for supporting the app. Every feature is unlocked.</span>${billing.via === "monthly" ? '<button type="button" class="link" id="manageSub2">Manage subscription</button>' : ""}`
       : `<b>Free version</b><span>Tuner, 3 guitars, metronome and 12 open chords. Pro adds strobe, custom tunings, the full chord library, ear training and more.</span><button type="button" class="go small" id="seePro">See Pro</button>`;
     const s = $("seePro"); if (s) s.onclick = () => pro.gate("");
-    const l = $("lockPro"); if (l) l.onclick = () => { pro.set(false); toast("Back on the free version"); };
+    const m = $("manageSub2"); if (m) m.onclick = () => billing.manage();
   }
-  $("buyPro").onclick = () => { pro.set(true); $("proSheet").close(); toast("Pro unlocked. Enjoy!"); };
-  $("restorePro").onclick = () => { pro.set(true); $("proSheet").close(); toast("Purchase restored (test mode)"); };
+  // Payments go through Google Play Billing (core.js). On the website Pro can't be bought.
+  const { billing } = window.PH;
+  function renderPrices() {
+    const p = billing.prices;
+    $("proPrice").innerHTML = `<b>${esc(p.pro_lifetime)}</b> once, or <b>${esc(p.pro_monthly)}</b>/month`;
+    $("buyPro").textContent = billing.ready() ? `Get Pro for ${p.pro_lifetime}` : "Get Pro in the Android app";
+    $("buyMonthly").textContent = `Or ${p.pro_monthly} a month`;
+    $("buyMonthly").hidden = !billing.ready();
+    $("manageSub").hidden = !(billing.ready() && billing.via === "monthly" && pro.is());
+  }
+  billing.onPrices(renderPrices);
+  $("buyPro").onclick = () => { $("proSheet").close(); billing.buy(billing.PRODUCTS.lifetime); };
+  $("buyMonthly").onclick = () => { $("proSheet").close(); billing.buy(billing.PRODUCTS.monthly); };
+  $("restorePro").onclick = () => { $("proSheet").close(); billing.restore(); };
+  $("manageSub").onclick = () => billing.manage();
+  pro.onChange(renderPrices);
+  renderPrices();
   pro.onChange(() => { renderProCard(); applyTheme(); });
 
   /* install as an app */

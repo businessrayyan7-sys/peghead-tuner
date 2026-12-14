@@ -84,7 +84,43 @@
     set(v) { state.pro = !!v; save(); document.documentElement.classList.toggle("is-pro", state.pro); listeners.forEach(f => f(state.pro)); },
     onChange(f) { listeners.push(f); }
   };
+
+  /* ---------- Billing ----------
+     Pro is sold only through Google Play Billing in the Android app. The app's native bridge
+     (BillingBridge.java) exposes window.PegheadBilling and sends "peghead-billing" events.
+     Entitlement events are the only thing that turns Pro on or off. On the website there is no
+     bridge, so Pro can't be bought there. Contract: peghead-android/play/3 - Billing plan.md */
+  const DEV = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const B = window.PegheadBilling;
+  const billing = {
+    PRODUCTS: { lifetime: "pro_lifetime", monthly: "pro_monthly" },
+    prices: { pro_lifetime: "$3.99", pro_monthly: "$0.99" },
+    via: null,
+    ready: () => !!B,
+    buy(id) { if (B) B.buy(id); else toast("Get Pro in the Android app. It's coming to Google Play soon!"); },
+    restore() { if (B) B.restore(); else toast("Purchases live in the Android app. Restore them there."); },
+    manage() { if (B) B.manageSubscription(); },
+    grant(on) { state.proSource = on ? "store" : ""; pro.set(!!on); }
+  };
+  const priceListeners = [];
+  billing.onPrices = f => priceListeners.push(f);
+  if (B) {
+    try { const s = JSON.parse(B.state()); billing.via = s.via || null; state.proSource = s.pro ? "store" : ""; state.pro = !!s.pro; save(); } catch (e) {}
+    window.addEventListener("peghead-billing", e => {
+      const d = e.detail || {};
+      if (d.type === "entitlement") { const was = state.pro; billing.via = d.via || billing.via; billing.grant(d.pro); if (d.pro && !was) toast("Pro unlocked. Enjoy!"); }
+      if (d.type === "products") { (d.items || []).forEach(i => { billing.prices[i.id] = i.price; }); priceListeners.forEach(f => f()); }
+      if (d.type === "pending") toast("Payment pending. Pro unlocks when it clears.");
+      if (d.type === "error") toast("Store: " + (d.message || "something went wrong"));
+    });
+    try { B.loadProducts(); } catch (e) {}
+  } else if (state.pro && !(DEV && state.proSource === "dev")) {
+    // Old builds had a free test-mode unlock. Without the store, Pro is never kept.
+    state.pro = false; state.proSource = ""; save();
+  }
   document.documentElement.classList.toggle("is-pro", !!state.pro);
 
-  window.PH = { $, esc, state, save, ac, pluck, toast, openSheet, pro };
+  window.PH = { $, esc, state, save, ac, pluck, toast, openSheet, pro, billing };
+  // Developer-only switch, only on localhost and only from the browser console: PH.devPro(true)
+  if (DEV) window.PH.devPro = on => { state.proSource = on ? "dev" : ""; pro.set(on); };
 })();
